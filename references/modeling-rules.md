@@ -1,0 +1,39 @@
+# Modeling Rules Checklist
+
+Derived from rogerspy.github.io §4–§6 (Ontology 101 §4–§6). Apply during steps 4–6 and review before delivery.
+
+## Class hierarchy
+
+- [ ] **is-a transitivity holds for every `subClassOf`**. If `C ⊑ B` and `B ⊑ A`, every instance of C is also an instance of A.
+- [ ] **No class cycles**. `A ⊑ B ⊑ A` ⇒ collapse A and B via `owl:equivalentClass`.
+- [ ] **Every non-root class has ≥2 siblings** at the same abstraction level. One-child parents signal incompleteness or wrong modeling.
+- [ ] **No parent has >12 direct children**. Introduce an intermediate level.
+- [ ] **Naming form is consistent** — singular-only or plural-only throughout.
+- [ ] **Synonyms are NOT separate classes** — use `owl:equivalentClass` or `skos:altLabel`.
+- [ ] **Disjoint siblings declared** when no instance can belong to both (`owl:AllDisjointClasses` or pairwise `owl:disjointWith`).
+
+## Class vs. property vs. instance
+
+- [ ] A distinction is a **class divider** only if it changes which other slots apply. Otherwise it's a property value. (Color: usually property; in wine, class.)
+- [ ] A concept is an **instance** (not a class) only if no further subdivision is needed for the competency questions. Knowledge systems have no "subinstance."
+- [ ] **Don't subclass by external attribute values** — no `贵州酒`/`法国酒` when `hasRegion` already captures region.
+- [ ] Numeric/location/color values default to property, not class.
+
+## Properties
+
+- [ ] Each property attached to the **most general class** that has it — subclasses inherit.
+- [ ] Domain is the most general applicable class — never `owl:Thing`.
+- [ ] Range is the most general applicable value — never over-generalize.
+- [ ] Range lists *parent* class, not enumeration of all its subclasses.
+- [ ] Inverse pairs declared via `owl:inverseOf` when both directions exist (`producedBy` ↔ `produces`).
+- [ ] Cardinality asserted on subclasses where applicable (`owl:minCardinality`, `owl:maxCardinality`, `owl:cardinality`).
+- [ ] Enumeration ranges use `owl:oneOf` RDF lists or `owl:DataRange`.
+
+## Naming
+
+- [ ] Classes: `PascalCase` (`RedWine`, `ProductionFacility`).
+- [ ] Properties: `camelCase`, prefer `has-X` / `-of` suffix (`hasMaker`, `producedBy`).
+- [ ] No abbreviations (`Mgr` → `Manager`).
+- [ ] No meta-words (`Class`, `Property`, `Slot`, `Type` in names).
+- [ ] Direct subclass names all share parent stem or all don't — not mixed.
+- [ ] ASCII IRIs preferred; CJK only in `rdfs:label` annotations.
