@@ -13,6 +13,7 @@
     Q4. Which baijiu has alcohol content >= 53?
 
   Strategy: middle-out (article §3.4) — anchor on Baijiu, generalize to Beverage, specialize by aroma.
+  Intermediate layer "BeverageEcosystem" groups product/producer/region siblings to avoid a flat root (§3.6/§4.2).
 -->
 <rdf:RDF xmlns="http://example.org/baijiu#"
      xml:base="http://example.org/baijiu"
@@ -26,8 +27,18 @@
         <owl:versionIRI rdf:resource="http://example.org/baijiu/0.1.0"/>
     </owl:Ontology>
 
-    <!-- ===== Classes (middle-out: Baijiu → Beverage, then aroma subclasses) ===== -->
+    <!-- ===== Classes (middle-out: anchor at Beverage/Baijiu, group
+         Distillery/Region under BeverageEcosystem to avoid a flat root) ===== -->
+
+    <!-- Intermediate layer so Distillery/Region have somewhere to live
+         besides owl:Thing (illustrating the "middle-out" middle layer). -->
+    <owl:Class rdf:about="http://example.org/baijiu#BeverageEcosystem">
+        <rdfs:label xml:lang="en">Beverage Ecosystem</rdfs:label>
+        <rdfs:comment>Abstract grouping for everything in the baijiu world: products (Beverage), producers (Distillery), and where they come from (Region). Introduced to avoid dumping siblings straight under owl:Thing (§3.6/§4.2 flat root).</rdfs:comment>
+    </owl:Class>
+
     <owl:Class rdf:about="http://example.org/baijiu#Beverage">
+        <rdfs:subClassOf rdf:resource="http://example.org/baijiu#BeverageEcosystem"/>
         <rdfs:label xml:lang="en">Beverage</rdfs:label>
     </owl:Class>
 
@@ -83,15 +94,27 @@
         </owl:members>
     </owl:AllDisjointClasses>
 
-    <!-- Supporting classes -->
+    <!-- Supporting classes — siblings under BeverageEcosystem so the root
+         isn't flat. BeverageEcosystem's children are pairwise disjoint: a
+         Distillery isn't a Beverage, and neither is a Region. -->
     <owl:Class rdf:about="http://example.org/baijiu#Distillery">
+        <rdfs:subClassOf rdf:resource="http://example.org/baijiu#BeverageEcosystem"/>
         <rdfs:label xml:lang="en">Distillery</rdfs:label>
         <rdfs:label xml:lang="zh">酿酒厂</rdfs:label>
     </owl:Class>
     <owl:Class rdf:about="http://example.org/baijiu#Region">
+        <rdfs:subClassOf rdf:resource="http://example.org/baijiu#BeverageEcosystem"/>
         <rdfs:label xml:lang="en">Region</rdfs:label>
         <rdfs:label xml:lang="zh">产地</rdfs:label>
     </owl:Class>
+
+    <owl:AllDisjointClasses>
+        <owl:members rdf:parseType="Collection">
+            <rdf:Description rdf:about="http://example.org/baijiu#Beverage"/>
+            <rdf:Description rdf:about="http://example.org/baijiu#Distillery"/>
+            <rdf:Description rdf:about="http://example.org/baijiu#Region"/>
+        </owl:members>
+    </owl:AllDisjointClasses>
 
     <!-- ===== Object properties (with inverse pair, article §5.1) ===== -->
     <owl:ObjectProperty rdf:about="http://example.org/baijiu#producedBy">

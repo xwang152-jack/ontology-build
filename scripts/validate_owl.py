@@ -21,6 +21,13 @@ Two tiers of findings:
        them (§4.8 — declare owl:AllDisjointClasses if no instance can be both)
     9. naming convention drift: classes should be PascalCase, properties
        camelCase; non-ASCII belongs in rdfs:label, not the IRI (§6)
+   10. FLAT ROOT — too many classes declared as direct children of owl:Thing
+       (§3.6 + §4.2 — middle-out strategy needs an intermediate level).
+       ≥5 direct children of owl:Thing is a WARNING; ≥8 is an ERROR
+       (i.e. almost certainly a missing intermediate layer; --strict is
+       implied). The check counts every owl:Class whose subClassOf doesn't
+       point at another declared class — OWL gives those an implicit
+       superClassOf owl:Thing.
 
   If rdflib is installed, the file is also parsed as a graph and the triple
   count is reported, surfacing serialisation errors the checks above can miss.
@@ -32,9 +39,9 @@ Usage:
 Exit codes:
   0 = clean, or warnings only (without --strict)
   1 = warnings only, under --strict
-  2 = hard errors
+  2 = hard errors (incl. flat-root ≥8 → ERROR)
 
-No third-party dependency required for checks 1–9. rdflib used if available.
+No third-party dependency required for checks 1–10. rdflib used if available.
 """
 from __future__ import annotations
 import sys
@@ -269,6 +276,28 @@ def main():
         elif n > 12:
             warnings.append(f"§4.2 hierarchy: '{local_name(parent)}' has {n} direct "
                             f"children (>12) — introduce an intermediate level")
+
+    # --- WARNING 10 / ERROR: FLAT ROOT — too many classes ⊑ owl:Thing.
+    # In OWL a class with no subClassOf axiom is implicitly a subclass of
+    # owl:Thing. So "directly under root" = "in data['classes'] but missing
+    # from any subclass_pairs as the child side" (and not owl:Thing itself).
+    # The child side is the first element of each (child, parent) pair.
+    declared_as_child = {child for child, _ in data["subclass_pairs"]}
+    flat_root = sorted(
+        cls for cls in data["classes"]
+        if cls != OWL_THING and cls not in declared_as_child
+    )
+    n_flat = len(flat_root)
+    if n_flat >= 5:
+        names = ", ".join(local_name(c) for c in flat_root[:8])
+        suffix = "" if n_flat <= 8 else f" (first 8 of {n_flat})"
+        msg = (f"§3.6/§4.2 flat root: {n_flat} classes are direct children of "
+               f"owl:Thing — introduce an intermediate layer "
+               f"(middle-out strategy). Direct children: {names}{suffix}")
+        if n_flat >= 8:
+            errors.append(msg + " [≥8 → ERROR]")
+        else:
+            warnings.append(msg + " [≥5 → WARN]")
 
     # --- WARNING 7: domain/range = owl:Thing
     for prop, doms in sorted(data["prop_domains"].items()):

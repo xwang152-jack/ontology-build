@@ -81,10 +81,13 @@ Pick one of three strategies:
 | **Bottom-up** | Start from concrete instances, cluster upward |
 | **Middle-out** (recommended default) | Define salient mid-level classes first, generalize & specialize from there |
 
+**The "middle" layer matters most.** The single most common first-draft failure is dumping 6+ sibling concepts straight under `owl:Thing` because no intermediate grouping was planned. Before you write the hierarchy, ask: *"into which 2–4 broad buckets do these concepts fall?"* Common buckets: `Entity / Event / Concept`, `Product / Organization / Process / Location`, `PhysicalObject / InformationObject / Agent`. Even a one-level intermediate (e.g. `BeverageEcosystem` containing both `Beverage` and `Producer`) fixes a flat root and makes the ontology readable at a glance. `validate_owl.py` WARNING 10 / ERROR and `render_tree.py` exist to catch this — but designing it right the first time is cheaper than fixing it after.
+
 **Hard rules (article §4):**
 - **"is-a" must be transitive**: if `C ⊑ B` and `B ⊑ A`, then `C ⊑ A`. Every subclass must satisfy it.
 - **No class cycles**: A ⊑ B and B ⊑ A means A ≡ B — collapse them.
 - **Siblings at the same abstraction level** (except root). Avoid one-child parents and parents with >12 direct children — add/remove intermediate levels.
+- **Avoid a "flat root"**: ≥5 classes directly under `owl:Thing` is a §3.6/§4.2 smell. Default to a 2–3 level hierarchy even for small domains.
 - **Singular vs plural**: pick one convention, stay consistent. Don't make `wine` ⊑ `wines`.
 - **Class ≠ its name**: synonyms (熵增定律 / 克劳修斯表述) are *the same class*; use `owl:equivalentClass` or `skos:altLabel`, never parallel classes.
 - **Mark disjoint siblings** when no instance can belong to both (e.g. `RedWine` ⊓ `WhiteWine` = ⊥). Catches multi-inheritance modeling errors.
@@ -117,6 +120,8 @@ For every property specify:
 
 - **Domain** (`rdfs:domain`) — the most general class the property applies to. Never over-generalize to `owl:Thing`.
 - **Range** (`rdfs:range`) — most general allowed value. If a value set covers a class and all its subclasses, replace with the parent.
+
+**§3.6 in both directions.** "Avoid over-generalizing to `owl:Thing`" applies *both* to property domain/range AND to a class's own superclass. A class with no `rdfs:subClassOf` axiom is implicitly a subclass of `owl:Thing` — see step 4's "avoid a flat root".
 - **Cardinality** (`owl:minCardinality` / `owl:maxCardinality` / `owl:cardinality`) — e.g. wine has ≥1 grape.
 - **Datatype** for data properties — `xsd:string`, `xsd:integer`, `xsd:decimal`, `xsd:boolean`, `xsd:dateTime`, or `owl oneOf {...}` for enumerations.
 
@@ -171,13 +176,19 @@ Replace the bare token `DOMAIN` with your ontology's short name (e.g. `baijiu`).
 
 ### Validation gate before delivery
 
-Before handing the file to the user, run `scripts/validate_owl.py <file>.owl`. It reports two tiers.
+Before handing the file to the user, run **two** checks:
+
+1. `scripts/validate_owl.py <file>.owl` — micro-rules gate (well-formedness, IRI/cycle/parent-child/disjoint/naming).
+2. `scripts/render_tree.py <file>.owl` — macro-structure gate (eyeball the tree for a flat root, single-child parents, unexpected grouping). **Paste the rendered tree into the chat as part of your delivery message.**
+
+`validate_owl.py` reports three tiers:
 
 **Errors** (exit 2 — the file is broken, fix before delivery):
 - XML not well-formed
 - missing `owl:Ontology` declaration
 - an `rdf:resource` IRI that is neither external nor declared in the file (catches IRI typos)
 - a subclass cycle of any length (`A ⊑ B ⊑ … ⊑ A`)
+- **≥8 classes directly ⊑ `owl:Thing`** — almost certainly a missing intermediate layer
 
 **Warnings** (exit 0; `--strict` promotes the batch to exit 1 — modeling-rule smells worth a second look):
 - a parent class with exactly one direct child (§4.2)
@@ -185,14 +196,16 @@ Before handing the file to the user, run `scripts/validate_owl.py <file>.owl`. I
 - `rdfs:domain` or `rdfs:range` set to `owl:Thing` (§3.6)
 - a set of ≥2 siblings with no disjointness axiom between any pair (§4.8)
 - naming drift — classes not PascalCase, properties not camelCase, non-ASCII in the IRI, or meta-words (§6)
+- **≥5 (but <8) classes directly ⊑ `owl:Thing`** — flat root; consider an intermediate layer
 
-These are warnings, not errors, because each is a judgement call: sometimes a lone child or a `owl:Thing` range is genuinely right. Read each one and either fix it or satisfy yourself it's intentional. Run with `--strict` when you want the gate to block on any unresolved warning.
+These warnings are judgement calls: sometimes a lone child or a `owl:Thing` range is genuinely right. Read each one and either fix it or satisfy yourself it's intentional. Run with `--strict` when you want the gate to block on any unresolved warning.
 
 If `rdflib` is installed the script also parses the graph and prints the triple count, surfacing serialisation errors the structural checks can miss; if it's absent the script says so and skips that step. For a pure XML well-formedness fallback you can also run `xmllint --noout <file>.owl`. Always report to the user which checks actually ran.
 
 ### Delivery checklist
 
-- [ ] OWL file passes `scripts/validate_owl.py`
+- [ ] OWL file passes `scripts/validate_owl.py` (re-run after every change)
+- [ ] **Run `scripts/render_tree.py` and paste the ASCII tree into the chat** — eyeball it for a flat root, single-child parents, or unexpected grouping. This is the macro-structure check; `validate_owl.py` is the micro-rules check. Both must pass before delivery.
 - [ ] Opens in Protégé (instruct user: `File → Open` and select the `.owl`)
 - [ ] IRI stable, no `example.org` placeholder if user gave a real namespace
 - [ ] Each class traceable to ≥1 competency question (verify in your final summary)
@@ -207,6 +220,7 @@ When the user proposes these, push back and cite the rule. The **Caught** column
 |---|---|---|
 | Single-child subclass | §4.2 — either add siblings or merge | ✓ warn |
 | Parent with >12 children | §4.2 — introduce intermediate level | ✓ warn |
+| **Flat root — ≥5 classes directly ⊑ `owl:Thing`** | §3.6 + §4.2 — middle-out needs an intermediate layer | ✓ warn (≥5) / ✓ **error** (≥8) |
 | Sibling set with no disjointness axiom | §4.8 — declare `owl:AllDisjointClasses` if mutually exclusive | ✓ warn |
 | Domain/Range set to `owl:Thing` | §3.6 — narrow it | ✓ warn |
 | Property named `Class` or `Slot` | §6.4 — rename | ✓ warn |
@@ -227,7 +241,8 @@ When the user proposes these, push back and cite the rule. The **Caught** column
 - `references/owl-quick-reference.md` — copy-paste RDF/XML snippets for common OWL axioms
 - `references/modeling-rules.md` — full checklist derived from article §4–§6
 - `templates/ontology-template.owl` — full skeleton with comments
-- `scripts/validate_owl.py` — pre-delivery validator
+- `scripts/validate_owl.py` — pre-delivery validator (micro rules + flat-root check)
+- `scripts/render_tree.py` — ASCII class-tree renderer; **run before delivery** so you eyeball the macro structure
 - `examples/BaijiuOntology.owl` — end-to-end worked example (白酒 domain, validated)
 
 ## Bibliography
