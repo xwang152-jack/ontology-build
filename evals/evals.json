@@ -1,0 +1,26 @@
+{
+  "skill_name": "ontology-build",
+  "evals": [
+    {
+      "id": 0,
+      "name": "cardiovascular-disease-schema",
+      "prompt": "帮我构建一个心血管疾病领域的知识图谱本体,用于做一个辅助问诊的问答系统。需要能回答:某种疾病有哪些典型症状?哪些药物用于治疗高血压?某个症状可能对应哪些疾病?某药物有哪些禁忌症?给我一个能直接导入 Protégé 的 .owl 文件。",
+      "expected_output": "A validated RDF/XML .owl file for the cardiovascular disease domain. Should have a class hierarchy (Disease, Symptom, Drug, etc.), object properties (hasSymptom, treats, contraindicatedFor…), datatype properties, domain/range facets, and trace to the 4 stated competency questions. Should open in Protégé and pass validate_owl.py with no errors.",
+      "files": []
+    },
+    {
+      "id": 1,
+      "name": "ecommerce-product-quick",
+      "prompt": "我需要一个电商商品的 OWL schema,能导入 Protégé。商品有类目、品牌、价格、库存,商品属于店铺,店铺有评分。给我文件就行,不用问我太多。",
+      "expected_output": "A validated RDF/XML .owl file for an e-commerce product domain, delivered with minimal back-and-forth. Classes like Product, Category, Brand, Shop; object properties (belongsToCategory, soldBy, hasBrand); datatype properties (hasPrice xsd:decimal, hasStock xsd:integer, hasRating). Should pass validate_owl.py.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "hr-org-with-antipattern-bait",
+      "prompt": "帮我建一个公司人力资源的本体。我想要这些类:员工、经理、部门、还有一个叫『在职员工』的类。属性方面员工有 emp_id、姓名、入职年份,员工归属部门。经理是员工的一种。麻烦生成 owl 文件。",
+      "expected_output": "A validated RDF/XML .owl file for an HR domain. The prompt contains bait for anti-patterns: '在职员工' (employment-status should be a property/state, not a subclass — §4.x don't subclass by attribute value), 'emp_id' (abbreviation — §6.4 should expand to employeeId or similar), and a potential single-child hierarchy (Manager under Employee). A good response following the skill should push back on or correct these, cite the rule, and still deliver a clean file.",
+      "files": []
+    }
+  ]
+}

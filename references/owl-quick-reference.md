@@ -1,6 +1,6 @@
-# OWL/XML Quick Reference
+# OWL Quick Reference (RDF/XML)
 
-Copy-paste snippets for common axioms. Use the ontology's own IRI in place of `http://example.org/DOMAIN#`.
+Copy-paste snippets for common OWL axioms, serialised as RDF/XML (root `<rdf:RDF>`, matching the template and example). Use the ontology's own IRI in place of `http://example.org/DOMAIN#`.
 
 ## Class declaration
 

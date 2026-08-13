@@ -20,11 +20,11 @@
 |---|---|
 | `SKILL.md` | 七步工作流主文档 + 反模式表 |
 | `templates/ontology-template.owl` | 带注释的 RDF/XML 骨架 |
-| `scripts/validate_owl.py` | 交付前校验器(XML 规范性、IRI 引用、环检测、可选 rdflib 语义校验) |
+| `scripts/validate_owl.py` | 交付前校验器:结构错误(XML 规范性、缺 Ontology、未声明 IRI、任意长度环)+ 建模规则告警(单子类父类、>12 子类、owl:Thing、缺 disjoint、命名规范)+ 可选 rdflib 语义解析 |
 | `references/modeling-rules.md` | 文章 §4–§6 的建模规则检查清单 |
 | `references/competency-questions.md` | Gruninger & Fox 风格的能力问题模板 |
-| `references/owl-quick-reference.md` | OWL/XML 常用公理代码片段 |
-| `examples/BaijiuOntology.owl` | 白酒领域端到端示例(已校验,80 triples) |
+| `references/owl-quick-reference.md` | OWL 常用公理 RDF/XML 代码片段 |
+| `examples/BaijiuOntology.owl` | 白酒领域端到端示例(已校验,90 triples) |
 
 ## The seven steps
 
@@ -62,7 +62,7 @@ skill 会自动触发。
 不需要 Claude 也能直接用模板和校验器:
 
 ```bash
-# 复制模板,替换 <DOMAIN> 等占位符
+# 复制模板,把 DOMAIN 等占位符 token 替换为你的领域名(勿加尖括号)
 cp templates/ontology-template.owl MyDomain.owl
 
 # 校验
@@ -89,7 +89,7 @@ pip install rdflib   # 可选
 
 ```bash
 $ python3 scripts/validate_owl.py examples/BaijiuOntology.owl
-[info] rdflib parsed OK: 80 triples
+[info] rdflib parsed OK: 90 triples
 [OK] ontology looks well-formed and self-consistent.
 ```
 
