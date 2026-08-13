@@ -43,6 +43,21 @@
         <rdfs:label xml:lang="zh">白酒</rdfs:label>
     </owl:Class>
 
+    <!-- Sibling of Baijiu so Beverage isn't a single-child parent (§4.2);
+         the two are disjoint — no liquor is both baijiu and huangjiu (§4.8). -->
+    <owl:Class rdf:about="http://example.org/baijiu#Huangjiu">
+        <rdfs:subClassOf rdf:resource="http://example.org/baijiu#Beverage"/>
+        <rdfs:label xml:lang="en">Huangjiu</rdfs:label>
+        <rdfs:label xml:lang="zh">黄酒</rdfs:label>
+    </owl:Class>
+
+    <owl:AllDisjointClasses>
+        <owl:members rdf:parseType="Collection">
+            <rdf:Description rdf:about="http://example.org/baijiu#Baijiu"/>
+            <rdf:Description rdf:about="http://example.org/baijiu#Huangjiu"/>
+        </owl:members>
+    </owl:AllDisjointClasses>
+
     <!-- Aroma-based subclasses — disjoint (article §4.8) -->
     <owl:Class rdf:about="http://example.org/baijiu#SauceAromaBaijiu">
         <rdfs:subClassOf rdf:resource="http://example.org/baijiu#Baijiu"/>

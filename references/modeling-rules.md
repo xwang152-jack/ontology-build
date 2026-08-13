@@ -2,15 +2,17 @@
 
 Derived from rogerspy.github.io §4–§6 (Ontology 101 §4–§6). Apply during steps 4–6 and review before delivery.
 
+Items marked **[auto]** are flagged by `scripts/validate_owl.py` (as a warning, or an error where noted) — the rest need your own eye.
+
 ## Class hierarchy
 
 - [ ] **is-a transitivity holds for every `subClassOf`**. If `C ⊑ B` and `B ⊑ A`, every instance of C is also an instance of A.
-- [ ] **No class cycles**. `A ⊑ B ⊑ A` ⇒ collapse A and B via `owl:equivalentClass`.
-- [ ] **Every non-root class has ≥2 siblings** at the same abstraction level. One-child parents signal incompleteness or wrong modeling.
-- [ ] **No parent has >12 direct children**. Introduce an intermediate level.
+- [ ] **No class cycles** **[auto, error]**. `A ⊑ B ⊑ A` ⇒ collapse A and B via `owl:equivalentClass`. The validator detects cycles of any length.
+- [ ] **Every non-root class has ≥2 siblings** at the same abstraction level **[auto]**. One-child parents signal incompleteness or wrong modeling.
+- [ ] **No parent has >12 direct children** **[auto]**. Introduce an intermediate level.
 - [ ] **Naming form is consistent** — singular-only or plural-only throughout.
 - [ ] **Synonyms are NOT separate classes** — use `owl:equivalentClass` or `skos:altLabel`.
-- [ ] **Disjoint siblings declared** when no instance can belong to both (`owl:AllDisjointClasses` or pairwise `owl:disjointWith`).
+- [ ] **Disjoint siblings declared** when no instance can belong to both **[auto]** (`owl:AllDisjointClasses` or pairwise `owl:disjointWith`).
 
 ## Class vs. property vs. instance
 
@@ -22,8 +24,8 @@ Derived from rogerspy.github.io §4–§6 (Ontology 101 §4–§6). Apply during
 ## Properties
 
 - [ ] Each property attached to the **most general class** that has it — subclasses inherit.
-- [ ] Domain is the most general applicable class — never `owl:Thing`.
-- [ ] Range is the most general applicable value — never over-generalize.
+- [ ] Domain is the most general applicable class — never `owl:Thing` **[auto]**.
+- [ ] Range is the most general applicable value — never over-generalize; never `owl:Thing` **[auto]**.
 - [ ] Range lists *parent* class, not enumeration of all its subclasses.
 - [ ] Inverse pairs declared via `owl:inverseOf` when both directions exist (`producedBy` ↔ `produces`).
 - [ ] Cardinality asserted on subclasses where applicable (`owl:minCardinality`, `owl:maxCardinality`, `owl:cardinality`).
@@ -31,9 +33,9 @@ Derived from rogerspy.github.io §4–§6 (Ontology 101 §4–§6). Apply during
 
 ## Naming
 
-- [ ] Classes: `PascalCase` (`RedWine`, `ProductionFacility`).
-- [ ] Properties: `camelCase`, prefer `has-X` / `-of` suffix (`hasMaker`, `producedBy`).
+- [ ] Classes: `PascalCase` (`RedWine`, `ProductionFacility`) **[auto]**.
+- [ ] Properties: `camelCase`, prefer `has-X` / `-of` suffix (`hasMaker`, `producedBy`) **[auto]**.
 - [ ] No abbreviations (`Mgr` → `Manager`).
-- [ ] No meta-words (`Class`, `Property`, `Slot`, `Type` in names).
+- [ ] No meta-words (`Class`, `Property`, `Slot`, `Type` in names) **[auto]**.
 - [ ] Direct subclass names all share parent stem or all don't — not mixed.
-- [ ] ASCII IRIs preferred; CJK only in `rdfs:label` annotations.
+- [ ] ASCII IRIs preferred; CJK only in `rdfs:label` annotations **[auto]**.

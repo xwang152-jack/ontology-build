@@ -1,18 +1,18 @@
 ---
 name: ontology-build
-description: Build a domain ontology and emit a Protégé-compatible OWL/XML file following the Noy & McGuinness "Ontology Development 101" seven-step methodology (as popularized in Chinese by rogerspy.github.io). Use when the user asks to construct a knowledge-graph ontology, design classes/properties/instances, model an OWL ontology, or produce a `.owl`/`.rdf` file that opens in Protégé. Covers the full pipeline: scope & competency questions → reuse scan → enumerate terms → class hierarchy → properties (object/data) → facets (cardinality, domain, range) → instances, plus the modeling rules (is-a transitivity, disjoint siblings, inverse properties, naming conventions) needed for a clean OWL artifact.
+description: Build a domain ontology and emit a Protégé-compatible OWL file (RDF/XML serialisation) following the Noy & McGuinness "Ontology Development 101" seven-step methodology (as popularized in Chinese by rogerspy.github.io). Use when the user asks to construct a knowledge-graph ontology, design classes/properties/instances, model an OWL ontology, or produce a `.owl`/`.rdf` file that opens in Protégé. Covers the full pipeline: scope & competency questions → reuse scan → enumerate terms → class hierarchy → properties (object/data) → facets (cardinality, domain, range) → instances, plus the modeling rules (is-a transitivity, disjoint siblings, inverse properties, naming conventions) needed for a clean OWL artifact.
 license: MIT
 ---
 
 # Ontology Build
 
-A disciplined, methodology-driven workflow for building OWL ontologies that load cleanly in Protégé. Grounded in *Ontology Development 101* (Noy & McGuinness), operationalized as seven concrete steps with a templated OWL/XML emitter.
+A disciplined, methodology-driven workflow for building OWL ontologies that load cleanly in Protégé. Grounded in *Ontology Development 101* (Noy & McGuinness), operationalized as seven concrete steps with a templated RDF/XML emitter.
 
 ## When to Use
 
 Trigger this skill when the user:
 - Asks to "build an ontology" for a domain (wine, food, medical, HR, finance, etc.)
-- Wants a `.owl` / `.rdf` / `KnowledgeGraph.xlm` file for Protégé
+- Wants a `.owl` / `.rdf` file for Protégé (or names a knowledge-graph schema file to open there)
 - Mentions 本体构建, 知识图谱建模, OWL, class hierarchy, object/data property
 - Needs to iterate an existing ontology following a principled method
 
@@ -140,24 +140,26 @@ Only build instances if the user's use case demands them (knowledge base populat
 
 ---
 
-## Output Format — OWL/XML for Protégé
+## Output Format — RDF/XML for Protégé
 
-Produce **one file** named `<Domain>.owl` (ASCII, e.g. `WineOntology.owl`). Use OWL/XML serialisation — RDF/XML also works but OWL/XML is what Protégé writes natively and round-trips best.
+Produce **one file** named `<Domain>.owl` (ASCII, e.g. `BaijiuOntology.owl`). Use RDF/XML serialisation (root element `<rdf:RDF>`) — it's the most widely round-tripped OWL syntax and loads natively in Protégé 5.x. The bundled template and example are RDF/XML; match their shape. (OWL/XML — root element `<Ontology>` — is a distinct syntax Protégé can also read, but the template does **not** use it; don't mix the two.)
 
 **Mandatory header structure** (see `templates/ontology-template.owl`):
 
 ```xml
 <?xml version="1.0"?>
-<rdf:RDF xmlns="http://example.org/<domain>#"
-     xml:base="http://example.org/<domain>"
+<rdf:RDF xmlns="http://example.org/DOMAIN#"
+     xml:base="http://example.org/DOMAIN"
      xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
      xmlns:owl="http://www.w3.org/2002/07/owl#"
      xmlns:xml="http://www.w3.org/XML/1998/namespace"
      xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
      xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
-     ontologyIRI="http://example.org/<domain>#">
-    <owl:Ontology rdf:about="http://example.org/<domain>"/>
-    <!-- 1. Declaration axioms first -->
+     xmlns:skos="http://www.w3.org/2004/02/skos/core#">
+    <owl:Ontology rdf:about="http://example.org/DOMAIN">
+        <owl:versionIRI rdf:resource="http://example.org/DOMAIN/0.1.0"/>
+    </owl:Ontology>
+    <!-- 1. Annotation properties (rdfs:label, skos:*) -->
     <!-- 2. Classes with subclass/disjoint axioms -->
     <!-- 3. Object properties with domain/range/inverse -->
     <!-- 4. Datatype properties with domain/range -->
@@ -165,16 +167,28 @@ Produce **one file** named `<Domain>.owl` (ASCII, e.g. `WineOntology.owl`). Use 
 </rdf:RDF>
 ```
 
+Replace the bare token `DOMAIN` with your ontology's short name (e.g. `baijiu`). Keep placeholders as plain tokens — never wrap them in angle brackets like `<domain>`, since `<` inside an XML attribute value makes the file malformed and it will fail the validator.
+
 ### Validation gate before delivery
 
-Before handing the file to the user, run `scripts/validate_owl.py <file>.owl`. It checks:
-- Well-formed XML
-- `owl:Ontology` declaration exists
-- Every `rdf:resource` used resolves to a declared entity (catches typos in IRIs)
-- Disjoint-classes are declared as pairs (not missing)
-- No class is its own subclass (cycle guard)
+Before handing the file to the user, run `scripts/validate_owl.py <file>.owl`. It reports two tiers.
 
-If `owlrl` or `rdflib` is installed, additionally run reasoning to confirm no inconsistency. If neither is installed, fall back to `xmllint --noout <file>.owl` for XML well-formedness and report the limitation honestly.
+**Errors** (exit 2 — the file is broken, fix before delivery):
+- XML not well-formed
+- missing `owl:Ontology` declaration
+- an `rdf:resource` IRI that is neither external nor declared in the file (catches IRI typos)
+- a subclass cycle of any length (`A ⊑ B ⊑ … ⊑ A`)
+
+**Warnings** (exit 0; `--strict` promotes the batch to exit 1 — modeling-rule smells worth a second look):
+- a parent class with exactly one direct child (§4.2)
+- a parent with more than 12 direct children (§4.2)
+- `rdfs:domain` or `rdfs:range` set to `owl:Thing` (§3.6)
+- a set of ≥2 siblings with no disjointness axiom between any pair (§4.8)
+- naming drift — classes not PascalCase, properties not camelCase, non-ASCII in the IRI, or meta-words (§6)
+
+These are warnings, not errors, because each is a judgement call: sometimes a lone child or a `owl:Thing` range is genuinely right. Read each one and either fix it or satisfy yourself it's intentional. Run with `--strict` when you want the gate to block on any unresolved warning.
+
+If `rdflib` is installed the script also parses the graph and prints the triple count, surfacing serialisation errors the structural checks can miss; if it's absent the script says so and skips that step. For a pure XML well-formedness fallback you can also run `xmllint --noout <file>.owl`. Always report to the user which checks actually ran.
 
 ### Delivery checklist
 
@@ -187,30 +201,34 @@ If `owlrl` or `rdflib` is installed, additionally run reasoning to confirm no in
 
 ## Anti-patterns to refuse (article §4 & §6)
 
-When the user proposes these, push back and cite the rule:
+When the user proposes these, push back and cite the rule. The **Caught** column shows which the validator flags automatically (✓ = `validate_owl.py` reports it, so you don't have to eyeball it — but you still decide whether the flag is a real problem):
 
-| Anti-pattern | Rule |
-|---|---|
-| Single-child subclass | §4.2 — either add siblings or merge |
-| Parent with >12 children | §4.2 — introduce intermediate level |
-| `wine ⊑ wines` (singular/plural mixing) | §4.1 — pick one |
-| Class synonyms as separate classes | §4.1 — use `owl:equivalentClass` |
-| Domain/Range set to `owl:Thing` | §3.6 — narrow it |
-| Range enumerating all subclasses instead of parent | §3.6 — replace with parent |
-| Property named `Class` or `Slot` | §6.4 — rename |
-| Abbreviations in names | §6.4 — expand |
-| Mixed PascalCase/camelCase | §6 — pick convention once |
+| Anti-pattern | Rule | Caught |
+|---|---|---|
+| Single-child subclass | §4.2 — either add siblings or merge | ✓ warn |
+| Parent with >12 children | §4.2 — introduce intermediate level | ✓ warn |
+| Sibling set with no disjointness axiom | §4.8 — declare `owl:AllDisjointClasses` if mutually exclusive | ✓ warn |
+| Domain/Range set to `owl:Thing` | §3.6 — narrow it | ✓ warn |
+| Property named `Class` or `Slot` | §6.4 — rename | ✓ warn |
+| Class not PascalCase / property not camelCase | §6 — pick convention once | ✓ warn |
+| Non-ASCII in the IRI (CJK belongs in `rdfs:label`) | §6 — ASCII IRI + label | ✓ warn |
+| Undeclared IRI referenced (typo) | — | ✓ **error** |
+| Subclass cycle of any length | §4.2 — collapse via `owl:equivalentClass` | ✓ **error** |
+| `wine ⊑ wines` (singular/plural mixing) | §4.1 — pick one | eyeball |
+| Class synonyms as separate classes | §4.1 — use `owl:equivalentClass` | eyeball |
+| Range enumerating all subclasses instead of parent | §3.6 — replace with parent | eyeball |
+| Abbreviations in names | §6.4 — expand | eyeball |
 
 ---
 
 ## References
 
 - `references/competency-questions.md` — patterns & anti-patterns for writing good competency questions
-- `references/owl-quick-reference.md` — copy-paste OWL/XML snippets for common axioms
+- `references/owl-quick-reference.md` — copy-paste RDF/XML snippets for common OWL axioms
 - `references/modeling-rules.md` — full checklist derived from article §4–§6
 - `templates/ontology-template.owl` — full skeleton with comments
 - `scripts/validate_owl.py` — pre-delivery validator
-- `examples/WineOntology.owl` — running example from rogerspy's article
+- `examples/BaijiuOntology.owl` — end-to-end worked example (白酒 domain, validated)
 
 ## Bibliography
 
